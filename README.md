@@ -1,78 +1,48 @@
 # CINVerify
 
-CINVerify is a React, Tailwind CSS, and Express company lookup app. It validates CINs, searches the data.gov.in MCA Company Master Data resource by CIN or exact company name, explains the six CIN segments, and shows returned registration details. MongoDB is an optional cache.
+CINVerify checks a pasted list of Indian Corporate Identification Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs). Put one identifier on each line to get a format result and a readable breakdown for every entry. The checker runs in the browser and does not send the pasted list to a server.
 
-## Local setup
+**Live app:** [cinverify-client.onrender.com](https://cinverify-client.onrender.com)  
+**Repository:** [github.com/sarthakkotawar2303-glitch/CINVerify](https://github.com/sarthakkotawar2303-glitch/CINVerify)
 
-Requires Node.js 20 or newer. Install packages from the repository root:
+## What it checks
+
+- CINs use the 21-character structure: listing marker, five-digit industry code, two-letter state code, four-digit incorporation year, three-letter company type and six-digit ROC registration number.
+- LLPINs use three letters followed by four digits; the hyphen is optional.
+- Blank lines are ignored. Each non-empty line is checked separately, so an invalid entry does not stop the rest of the list.
+- CIN state and common company type codes are translated to readable labels. LLPINs do not encode a listing marker, state or incorporation year, so those values are shown as not encoded.
+- The list is limited to 20,000 characters and 250 non-empty lines to keep large pastes responsive.
+
+A valid format is not proof that an identifier was issued or that a company/LLP exists. This app does not look up live MCA records and cannot confirm current registration, company status or stock-exchange listing. The leading CIN marker is decoded as the marker in the identifier, not a live market-status check.
+
+## Format references
+
+- [MCA Company Master Data metadata](https://www.mcacdm.nic.in/docs/metadata.pdf) describes the six CIN components and their positions.
+- [MCA Find LLPIN](https://www.mca.gov.in/content/mca/global/en/mca/fo-llp-services/find-llpin.html) is the official MCA LLPIN lookup page.
+- [CIN structure reference from eBalbharati](https://ebooks.ebalbharati.in/pdfs/1103020417.pdf) provides a public educational example of the CIN parts and common company-type codes.
+
+## Local development
+
+Requires Node.js 20 or newer. From the repository root:
 
 ```sh
-npm --prefix client install
-npm --prefix server install
-```
-
-Configure `server/.env` using `server/.env.example`. Set `USE_MOCK=false`, your server-only data.gov.in API key, the resource URL, and `DATA_GOV_CIN_FIELD=CIN`. Start the API and client in separate terminals:
-
-```sh
-npm run dev:server
+npm --prefix client ci
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. The landing page loads a TCS sample by default. Sample pills load TCS, Infosys, and a struck-off sample from the server. Name lookup expects an exact registered company name. LLPIN records are not included in this Company Master Data resource.
+Open `http://localhost:5173`. The batch decoder works without a backend, API key or database.
 
-## Environment variables
+To create a production build:
 
-| Variable | Purpose |
-| --- | --- |
-| `PORT` | Express port (default `3001`) |
-| `FRONTEND_URL` | Allowed CORS origin (default `http://localhost:5173`) |
-| `USE_MOCK` | Set to `true` for the local sample records |
-| `MONGODB_URI` | Optional MongoDB cache URI; the app continues if unavailable |
-| `DATA_GOV_API_KEY` | Server-only API key; never sent to the client or logged |
-| `DATA_GOV_RESOURCE_URL` | data.gov.in resource endpoint |
-| `DATA_GOV_CIN_FIELD` | CIN filter field, normally `CIN` |
+```sh
+npm --prefix client run build
+```
 
-Field mapping lives in `server/services/datagov.service.js`. The data source does not provide directors, last AGM date, or last balance sheet date in the supplied response; the dossier labels those values as unavailable instead of inventing them.
+The build output is `client/dist`.
 
-## API
+## Deploy on Render
 
-- `GET /api/cin/:cin` — CIN lookup
-- `GET /api/company?name=...` — exact legal company name lookup
-- `GET /v1/company/:cin` — versioned CIN endpoint used in the API preview
-
-The API validates CIN format, returns 400 for invalid CINs, 404 when no record matches, 429 after 30 lookups per minute, and 502 when the source fails without a cached record. Upstream logs contain only status, total, and record count.
-
-## Deploy both services on Render
-
-Push the project to GitHub, then create two Render services from the `main` branch.
-
-### 1. Deploy the backend
-
-In Render, choose **New → Web Service**, connect this repository, and configure:
-
-| Setting | Value |
-| --- | --- |
-| Root Directory | `server` |
-| Build Command | `npm ci` |
-| Start Command | `npm start` |
-| Health Check Path | `/api/health` |
-
-Add these backend environment variables in Render. Keep the API key in this service only; use a newly rotated key rather than the key previously shared in chat.
-
-| Variable | Value |
-| --- | --- |
-| `USE_MOCK` | `false` |
-| `DATA_GOV_API_KEY` | Your rotated data.gov.in key |
-| `DATA_GOV_RESOURCE_URL` | `https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a` |
-| `DATA_GOV_CIN_FIELD` | `CIN` |
-| `FRONTEND_URL` | Set this after the frontend is deployed |
-| `MONGODB_URI` | Optional; leave blank if you do not want the cache |
-
-Deploy the service and copy its `https://<service-name>.onrender.com` URL. Check that `<backend-url>/api/health` returns `{"status":"ok"}`.
-
-### 2. Deploy the frontend
-
-Choose **New → Static Site**, connect the same repository and `main` branch, then configure:
+The live app is a Render Static Site. Configure it from the `main` branch:
 
 | Setting | Value |
 | --- | --- |
@@ -80,18 +50,25 @@ Choose **New → Static Site**, connect the same repository and `main` branch, t
 | Build Command | `npm ci && npm run build` |
 | Publish Directory | `dist` |
 
-Add the frontend environment variable `VITE_API_BASE_URL` with the backend URL from step 1, for example `https://<service-name>.onrender.com` (no trailing slash). Vite embeds this value at build time, so redeploy the static site if you change it.
+Add a rewrite from `/*` to `/index.html` so the `/check` route works after a refresh. The app has no frontend environment variables.
 
-In the Static Site's **Redirects/Rewrites** settings, add this rule so React Router paths such as `/check` work when refreshed:
+## Project structure
 
-| Source | Destination | Action |
-| --- | --- | --- |
-| `/*` | `/index.html` | Rewrite |
+```text
+client/
+  src/
+    components/BatchDecoder.jsx
+    pages/Landing.jsx
+    pages/Checker.jsx
+    utils/decodeIdentifiers.js
+    App.jsx
+    styles/index.css
+```
 
-After the frontend deploys, copy its `https://<site-name>.onrender.com` URL. Return to the backend's Environment settings and set `FRONTEND_URL` to that exact URL, then save and redeploy the backend.
+The repository also contains the earlier Express/data.gov.in lookup service. The batch decoder does not call or require that service.
 
-### 3. Verify the deployment
+## Take-home submission checklist
 
-Open the frontend URL, run the TCS sample lookup, try a company-name lookup, and refresh `/check`. If using Render's free web-service plan, expect a cold start after 15 minutes without traffic; the next request can take about a minute to wake the backend.
-
-The local Vite server still proxies `/api` and `/v1` to `http://localhost:3001`. Set `CIN_CHECKER_API_URL` only if your local backend runs on a different port.
+- Share the live link and public repository above.
+- Export the complete AI conversations yourself as unedited Markdown into `ai-chats/`. Do not use an AI-generated summary in place of an export; check each exported file includes your prompts in full.
+- Record and submit the requested short project walkthrough video separately. The video and chat exports are required submission items and are not included in this repository yet.

@@ -1,16 +1,5 @@
 {
   "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://YOUR-RENDER-SERVICE.onrender.com/api/:path*"
-    },
-    {
-      "source": "/v1/company/:cin",
-      "destination": "https://YOUR-RENDER-SERVICE.onrender.com/v1/company/:cin"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
