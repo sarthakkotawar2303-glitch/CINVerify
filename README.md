@@ -1,25 +1,38 @@
-# CINVerify
+# CIN Checker
 
-CINVerify checks a pasted list of Indian Corporate Identification Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs). Put one identifier on each line to get a format result and a readable breakdown for every entry. The checker runs in the browser and does not send the pasted list to a server.
+CIN Checker lets you paste a list of Indian Corporate Identification Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs), one per line. It checks each format separately and explains the information encoded in valid CINs.
 
 **Live app:** [cinverify-client.onrender.com](https://cinverify-client.onrender.com)  
-**Repository:** [github.com/sarthakkotawar2303-glitch/CINVerify](https://github.com/sarthakkotawar2303-glitch/CINVerify)
+**GitHub repository:** [CINVerify](https://github.com/sarthakkotawar2303-glitch/CINVerify)
 
-## What it checks
+## Features
 
-- CINs use the 21-character structure: listing marker, five-digit industry code, two-letter state code, four-digit incorporation year, three-letter company type and six-digit ROC registration number.
-- LLPINs use three letters followed by four digits; the hyphen is optional.
-- Blank lines are ignored. Each non-empty line is checked separately, so an invalid entry does not stop the rest of the list.
-- CIN state and common company type codes are translated to readable labels. LLPINs do not encode a listing marker, state or incorporation year, so those values are shown as not encoded.
-- The list is limited to 20,000 characters and 250 non-empty lines to keep large pastes responsive.
+- A focused landing page with a clear link to the checker at `/check`.
+- Batch input for CINs and LLPINs, with up to 250 non-empty lines and 20,000 characters per list.
+- A result for each line, with a specific correction message for malformed identifiers.
+- CIN breakdowns for listing marker, industry code, state, incorporation year, company type and ROC registration number.
+- LLPIN recognition. Fields that are not encoded in an LLPIN are marked as unavailable rather than guessed.
+- Responsive layout, visible focus states, keyboard-accessible controls and reduced-motion support.
+- Browser-only processing: the pasted list is not sent to a server.
 
-A valid format is not proof that an identifier was issued or that a company/LLP exists. This app does not look up live MCA records and cannot confirm current registration, company status or stock-exchange listing. The leading CIN marker is decoded as the marker in the identifier, not a live market-status check.
+The checker validates identifier structure. It does not query MCA records or confirm that an identifier was issued, that a company is active, or that its current market-listing status matches the CIN marker.
 
-## Format references
+## CIN format
 
-- [MCA Company Master Data metadata](https://www.mcacdm.nic.in/docs/metadata.pdf) describes the six CIN components and their positions.
-- [MCA Find LLPIN](https://www.mca.gov.in/content/mca/global/en/mca/fo-llp-services/find-llpin.html) is the official MCA LLPIN lookup page.
-- [CIN structure reference from eBalbharati](https://ebooks.ebalbharati.in/pdfs/1103020417.pdf) provides a public educational example of the CIN parts and common company-type codes.
+A CIN is composed of six segments:
+
+| Segment | Characters | Meaning |
+|---|---:|---|
+| Listing marker | 1 | `L` listed marker or `U` unlisted marker |
+| Industry code | 2–6 | Five-digit NIC code |
+| State code | 7–8 | Two-letter state or union territory code |
+| Incorporation year | 9–12 | Four-digit year |
+| Company type | 13–15 | Three-letter company type code |
+| ROC number | 16–21 | Six-digit registration number |
+
+Example: `L17110MH1973PLC019786`.
+
+An LLPIN has three letters followed by four digits. The hyphen after the letters is optional, for example `AAA-1234`.
 
 ## Local development
 
@@ -30,9 +43,9 @@ npm --prefix client ci
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. The batch decoder works without a backend, API key or database.
+Open `http://localhost:5173`.
 
-To create a production build:
+To create the production build:
 
 ```sh
 npm --prefix client run build
@@ -40,35 +53,42 @@ npm --prefix client run build
 
 The build output is `client/dist`.
 
-## Deploy on Render
+## Render deployment
 
-The live app is a Render Static Site. Configure it from the `main` branch:
+Deploy the client as a Render Static Site from the `main` branch:
 
 | Setting | Value |
-| --- | --- |
+|---|---|
 | Root Directory | `client` |
 | Build Command | `npm ci && npm run build` |
 | Publish Directory | `dist` |
 
-Add a rewrite from `/*` to `/index.html` so the `/check` route works after a refresh. The app has no frontend environment variables.
+Add a rewrite from `/*` to `/index.html` so `/check` works when opened directly or refreshed. The checker requires no API URL, API key, or database configuration.
+
+The repository also contains the earlier Express and data.gov.in service under `server/`. The current batch checker does not call that service.
 
 ## Project structure
 
 ```text
 client/
+  public/favicon.svg
   src/
     components/BatchDecoder.jsx
+    components/HeroIllustration.jsx
+    components/Header.jsx
+    components/Footer.jsx
     pages/Landing.jsx
     pages/Checker.jsx
     utils/decodeIdentifiers.js
-    App.jsx
     styles/index.css
+    App.jsx
+    main.jsx
 ```
-
-The repository also contains the earlier Express/data.gov.in lookup service. The batch decoder does not call or require that service.
 
 ## Take-home submission checklist
 
-- Share the live link and public repository above.
-- Export the complete AI conversations yourself as unedited Markdown into `ai-chats/`. Do not use an AI-generated summary in place of an export; check each exported file includes your prompts in full.
-- Record and submit the requested short project walkthrough video separately. The video and chat exports are required submission items and are not included in this repository yet.
+- Share the live link and public GitHub repository above.
+- Export the actual AI conversations unedited as Markdown files into `ai-chats/`, and provide the share links. Check each export contains your prompts in full.
+- Record and submit the requested project walkthrough video separately.
+
+Do not commit API keys or other secrets. An API key was previously shared in a chat; rotate it if it is still active, and avoid publishing an unredacted transcript containing active credentials.
