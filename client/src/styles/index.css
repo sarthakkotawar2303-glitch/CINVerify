@@ -5,68 +5,85 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  /* Warm stone, eucalyptus, and softened status colors. */
+  /* Warm stone surfaces with a calm evergreen accent. */
   --color-white: #fffefa;
-  --color-slate-50: #f5f3ed;
-  --color-slate-100: #efede5;
-  --color-slate-200: #e2dfd5;
-  --color-slate-300: #d4d0c4;
-  --color-slate-400: #a0a79f;
-  --color-slate-500: #7d8980;
-  --color-slate-600: #606e65;
-  --color-slate-700: #48584f;
-  --color-slate-800: #394a41;
-  --color-slate-900: #2d4138;
-  --color-slate-950: #24372f;
-  --color-blue-50: #edf4ef;
-  --color-blue-100: #dfebe2;
-  --color-blue-200: #c5d9ca;
-  --color-blue-300: #9dbda8;
-  --color-blue-400: #729d82;
-  --color-blue-500: #56856b;
-  --color-blue-600: #42745c;
-  --color-blue-700: #345f4b;
-  --color-blue-800: #2d4d3e;
+  --color-stone-50: #f5f3ed;
+  --color-stone-100: #efede5;
+  --color-stone-200: #e2dfd5;
+  --color-stone-300: #d4d0c4;
+  --color-stone-400: #a0a79f;
+  --color-stone-500: #7d8980;
+  --color-stone-600: #606e65;
+  --color-stone-700: #48584f;
+  --color-stone-800: #394a41;
+  --color-stone-900: #2d4138;
+  --color-stone-950: #24372f;
+
   --color-emerald-50: #eaf2eb;
+  --color-emerald-100: #dfebe2;
   --color-emerald-200: #c9ddcc;
-  --color-emerald-400: #82a98a;
   --color-emerald-600: #4d7757;
   --color-emerald-700: #3e6247;
+  --color-emerald-800: #2d4d3e;
+  --color-emerald-900: #243f32;
+
+  --color-rose-50: #f8ebe6;
+  --color-rose-100: #f1ded7;
+  --color-rose-200: #e7c8bd;
+  --color-rose-400: #ca8878;
+  --color-rose-700: #a64f40;
+  --color-rose-800: #873d32;
+
   --color-amber-50: #faf2df;
   --color-amber-200: #ead6a9;
-  --color-amber-700: #86651d;
-  --color-red-50: #f8ebe6;
-  --color-red-200: #e7c8bd;
-  --color-red-400: #ca8878;
-  --color-red-700: #a64f40;
+  --color-amber-800: #70531a;
+  --color-amber-900: #5d4515;
 }
 
-@utility animate-card-in {
-  animation: card-in 360ms cubic-bezier(.2, .72, .25, 1) both;
+html { color-scheme: light; scroll-behavior: smooth; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #f5f3ed;
+  color: #2d4138;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
-
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-html { scroll-behavior: smooth; }
-body { min-width: 320px; min-height: 100vh; margin: 0; background: #f5f3ed; font-family: var(--font-sans); color: #2d4138; -webkit-font-smoothing: antialiased; }
-button, input { font: inherit; }
+button, input, textarea { font: inherit; }
 * { box-sizing: border-box; }
-
 button:not(:disabled), a { -webkit-tap-highlight-color: transparent; }
 button:not(:disabled):active { transform: translateY(1px); }
-:focus-visible { outline-color: #42745c; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+:focus-visible { outline-color: #3e6247; }
+.result-enter { animation: result-enter 240ms ease-out both; }
+.hero-copy { animation: soft-enter 480ms cubic-bezier(.2, .72, .25, 1) both; }
+.hero-card { animation: soft-enter 620ms cubic-bezier(.2, .72, .25, 1) both; }
+.segment-in { animation: segment-in 500ms cubic-bezier(.2, .72, .25, 1) both; }
+.hero-orbit { animation: orbit-drift 18s ease-in-out infinite alternate; }
+@keyframes result-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes soft-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes segment-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes orbit-drift {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(-10px, 14px, 0) rotate(7deg); }
 }
 
-@media print {
-  body { background: #fff; }
-  body.print-report * { visibility: hidden !important; }
-  body.print-report #company-dossier, body.print-report #company-dossier * { visibility: visible !important; }
-  body.print-report #company-dossier { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; }
-  button { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .result-enter { animation: none; }
+  .hero-copy, .hero-card, .segment-in, .hero-orbit { animation: none; }
 }

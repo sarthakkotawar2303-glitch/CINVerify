@@ -52,9 +52,32 @@ export function decodeIdentifier(value, lineNumber = 1, currentYear = new Date()
     };
   }
 
+  const resemblesLlp = /^[A-Z]{3}(?:$|-|\d)/.test(normalized);
+  if (resemblesLlp) {
+    const suffix = normalized.slice(3).replace(/^-/, '');
+    const issues = [];
+    if (normalized.length === 3) {
+      issues.push(issue('LLPIN number', 'Add four digits after the three-letter LLP prefix.'));
+    } else if (!/^\d{4}$/.test(suffix)) {
+      if (!/^\d+$/.test(suffix)) {
+        issues.push(issue('LLPIN number', 'The four characters after the LLP prefix must be digits.'));
+      } else {
+        issues.push(issue('LLPIN number', `The LLPIN must end in four digits; found ${suffix.length}.`));
+      }
+    }
+    if (normalized.includes('-') && normalized.indexOf('-') !== 3) {
+      issues.push(issue('Hyphen', 'If used, the hyphen must come after the first three letters.'));
+    }
+    if (issues.length === 0) issues.push(issue('LLPIN format', 'Use three letters followed by four digits, with an optional hyphen after the letters.'));
+    return { lineNumber, input: preview, normalized, kind: 'LLP', valid: false, issues };
+  }
+
   const issues = [];
   if (normalized.length !== 21) {
-    issues.push(issue('Length', `A CIN must contain 21 characters; this line has ${normalized.length}.`));
+    const difference = Math.abs(21 - normalized.length);
+    const count = `${difference} character${difference === 1 ? '' : 's'}`;
+    const direction = normalized.length < 21 ? `missing ${count}` : `${count} over`;
+    issues.push(issue('Length', `A CIN must contain 21 characters; this line has ${normalized.length} (${direction}).`));
   }
 
   const cinLike = /^[LU]/.test(normalized) || normalized.length === 21;
