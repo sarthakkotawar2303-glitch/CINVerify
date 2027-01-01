@@ -42,6 +42,56 @@ Field mapping lives in `server/services/datagov.service.js`. The data source doe
 
 The API validates CIN format, returns 400 for invalid CINs, 404 when no record matches, 429 after 30 lookups per minute, and 502 when the source fails without a cached record. Upstream logs contain only status, total, and record count.
 
-## Deployment
+## Deploy both services on Render
 
-Deploy `server` to Render with `npm start`; configure its environment variables there. Deploy `client` to Vercel and replace `YOUR-RENDER-SERVICE` in `client/vercel.json` with the Render hostname. Rewrites forward `/api` and `/v1/company/:cin` to Express, then serve the React entry page for client routes. Set `FRONTEND_URL` to the Vercel origin and keep the data.gov.in API key only in Render's server environment.
+Push the project to GitHub, then create two Render services from the `main` branch.
+
+### 1. Deploy the backend
+
+In Render, choose **New → Web Service**, connect this repository, and configure:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `server` |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+
+Add these backend environment variables in Render. Keep the API key in this service only; use a newly rotated key rather than the key previously shared in chat.
+
+| Variable | Value |
+| --- | --- |
+| `USE_MOCK` | `false` |
+| `DATA_GOV_API_KEY` | Your rotated data.gov.in key |
+| `DATA_GOV_RESOURCE_URL` | `https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a` |
+| `DATA_GOV_CIN_FIELD` | `CIN` |
+| `FRONTEND_URL` | Set this after the frontend is deployed |
+| `MONGODB_URI` | Optional; leave blank if you do not want the cache |
+
+Deploy the service and copy its `https://<service-name>.onrender.com` URL. Check that `<backend-url>/api/health` returns `{"status":"ok"}`.
+
+### 2. Deploy the frontend
+
+Choose **New → Static Site**, connect the same repository and `main` branch, then configure:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `client` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Add the frontend environment variable `VITE_API_BASE_URL` with the backend URL from step 1, for example `https://<service-name>.onrender.com` (no trailing slash). Vite embeds this value at build time, so redeploy the static site if you change it.
+
+In the Static Site's **Redirects/Rewrites** settings, add this rule so React Router paths such as `/check` work when refreshed:
+
+| Source | Destination | Action |
+| --- | --- | --- |
+| `/*` | `/index.html` | Rewrite |
+
+After the frontend deploys, copy its `https://<site-name>.onrender.com` URL. Return to the backend's Environment settings and set `FRONTEND_URL` to that exact URL, then save and redeploy the backend.
+
+### 3. Verify the deployment
+
+Open the frontend URL, run the TCS sample lookup, try a company-name lookup, and refresh `/check`. If using Render's free web-service plan, expect a cold start after 15 minutes without traffic; the next request can take about a minute to wake the backend.
+
+The local Vite server still proxies `/api` and `/v1` to `http://localhost:3001`. Set `CIN_CHECKER_API_URL` only if your local backend runs on a different port.

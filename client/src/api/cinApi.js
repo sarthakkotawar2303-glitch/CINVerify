@@ -1,10 +1,12 @@
 
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
 export async function getCompanyByCin(cin, { signal } = {}) {
-  return request(`/api/cin/${encodeURIComponent(cin)}`, { signal });
+  return request(`${API_BASE_URL}/api/cin/${encodeURIComponent(cin)}`, { signal });
 }
 
 export async function getCompanyByName(name, { signal } = {}) {
-  return request(`/api/company?name=${encodeURIComponent(name)}`, { signal });
+  return request(`${API_BASE_URL}/api/company?name=${encodeURIComponent(name)}`, { signal });
 }
 
 async function request(url, { signal } = {}) {
